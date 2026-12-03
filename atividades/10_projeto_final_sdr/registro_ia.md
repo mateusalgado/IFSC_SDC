@@ -47,3 +47,11 @@ Ferramenta em todas as etapas: Claude Code (Anthropic), com acesso aos arquivos 
 ## Redação
 
 O texto dos relatórios foi redigido pela IA a partir dos resultados acima. A equipe deve revisar o texto, refazer as contas principais e conseguir explicar cada bloco na defesa oral.
+
+## Coletor de bancada no Linux — 02/12/2026
+
+- Ferramenta: Codex (OpenAI). Esta etapa é posterior às etapas acima realizadas com Claude Code.
+- Pedido: criar um comando único para coletar os dados com Pluto e RTL-SDR no mesmo PC Linux, com instruções em Markdown para copiar no terminal e devolver os resultados pelo Git.
+- Produzido: `coletar_linux.py`, `coleta_analise.py`, `test_coleta.py` e `COLETA_NO_LINUX.md`. O receptor ganhou diagnóstico opcional dos payloads rejeitados pelo CRC, sem alterar a aceitação normal dos pacotes.
+- Verificação offline: ensaios sintéticos das seis variantes, triagem de taxas, ganhos e duas repetições (21 ensaios); testes de reprodução da referência, sequências distintas, erro de payload detectado pelo CRC, BER antes do descarte, duplicatas, perdas, fronteira entre blocos e salvamento após falha.
+- Limitações: nenhuma transmissão real foi feita nesta implementação. A API TX confirma aceitação dos buffers, não sua emissão física; a BER é condicionada à associação do cabeçalho ao log TX; interferentes e incerteza da subtração do ruído afetam a banda estimada. Os dados sintéticos não substituem a coleta real nem a prova oficial em computadores separados.

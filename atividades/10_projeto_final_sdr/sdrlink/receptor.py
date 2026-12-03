@@ -98,7 +98,8 @@ def _offset(aux, pos: float, sps: int, cfg: Config, rb: float) -> float:
     return float(np.angle(acum) * rb / (4 * np.pi))
 
 
-def _decodificar(s, aux, pos: float, sps: int, cfg: Config, rb: float, formato: str = "projeto"):
+def _decodificar(s, aux, pos: float, sps: int, cfg: Config, rb: float, formato: str = "projeto",
+                 candidatos=None, rho=None):
     cab = _ler(s, pos, 0, _L, sps)
     if cab is None:
         return None
@@ -135,7 +136,14 @@ def _decodificar(s, aux, pos: float, sps: int, cfg: Config, rb: float, formato: 
     if resto is None:
         return None
     dados = campos + quadro.bits_para_bytes(resto)
-    if quadro.crc16(dados[:-2]) != int.from_bytes(dados[-2:], "big"):
+    crc_valido = quadro.crc16(dados[:-2]) == int.from_bytes(dados[-2:], "big")
+    if candidatos is not None:
+        # Diagnóstico opcional para BER antes do descarte pelo CRC. Cabeçalhos
+        # corrompidos e falsos sincronismos continuam possíveis; o consumidor
+        # deve declarar quais candidatos conseguiu associar ao log TX.
+        candidatos.append({"seq": int.from_bytes(dados[1:3], "big"), "payload": dados[3:-2],
+                           "crc_valido": crc_valido, "tempo_s": pos / (rb * sps), "rho": rho})
+    if not crc_valido:
         return False
     if cfg.esquema != "dbpsk":
         offset = _offset(aux, pos, sps, cfg, rb)
@@ -143,12 +151,14 @@ def _decodificar(s, aux, pos: float, sps: int, cfg: Config, rb: float, formato: 
 
 
 def receber(x: np.ndarray, sps: int, cfg: Config, rb: float, limiar: float = 0.6,
-            bloco: int = 1 << 21, formato: str = "projeto"):
+            bloco: int = 1 << 21, formato: str = "projeto", candidatos=None):
     """Procura e decodifica todos os quadros de um sinal já em banda base a rb*sps.
 
     Devolve a lista de pacotes com CRC válido e um dicionário de contadores.
     formato="referencia" lê o quadro original do professor (CRC-8, sem sequência);
     nesse caso os pacotes recebem seq = -1 e nenhum é marcado como duplicado.
+    Se fornecida, a lista `candidatos` recebe também payloads rejeitados pelo
+    CRC (formato projeto); não altera a aceitação normal dos pacotes.
     """
     s, aux = detector(x, sps, cfg)
     alcance = (_L - 1) * sps
@@ -183,7 +193,8 @@ def receber(x: np.ndarray, sps: int, cfg: Config, rb: float, limiar: float = 0.6
                     delta = float(np.clip((c - a) / (2 * (b - min(a, c))), -0.5, 0.5))
             cont["candidatos"] += 1
             inicio = pos + pico + delta
-            res = _decodificar(s, aux, inicio, sps, cfg, rb, formato)
+            res = _decodificar(s, aux, inicio, sps, cfg, rb, formato,
+                               candidatos=candidatos, rho=float(m[pico]))
             if res:
                 seq, payload, offset = res
                 dup = seq >= 0 and seq in vistos

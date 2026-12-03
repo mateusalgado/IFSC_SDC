@@ -4,6 +4,16 @@ Enlace digital simplex ADALM-Pluto (Tx) para RTL-SDR (Rx), em Python. Parte da O
 
 Enunciado: [projeto_final_sdr.pdf](../../materiais/roteiros/projeto_final_sdr.pdf). Relatório: [PT](relatorio_10_pt.pdf) e [EN](relatorio_10_en.pdf).
 
+## Coleta automática no Linux
+
+O [roteiro de coleta](COLETA_NO_LINUX.md) contém os comandos para instalar,
+verificar, executar os dois rádios no mesmo PC e enviar os resultados pelo Git
+LFS. `coletar_linux.py` coordena calibração, transmissão de pacotes distintos,
+gravação IQ, análise em blocos e preservação dos resultados de cada ensaio.
+`--simular` verifica o fluxo sem hardware. A coleta é de bancada; a prova
+oficial exige computadores separados. A comunicação USB/RF do novo coletor
+ainda depende de validação no equipamento.
+
 ## Estrutura
 
 | Caminho | Conteúdo |
